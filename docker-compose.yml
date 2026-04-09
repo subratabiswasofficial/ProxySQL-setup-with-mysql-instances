@@ -1,0 +1,57 @@
+services:
+  mysql-ziphealth:
+    image: mysql:8.0
+    container_name: mysql-ziphealth
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: 12345678
+      MYSQL_DATABASE: ZipHealth
+    ports:
+      - 3306:3306
+    networks:
+      - sql-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 5s
+      retries: 5
+    volumes:
+      - ./data-1:/var/lib/mysql
+
+  mysql-logger:
+    image: mysql:8.0
+    container_name: mysql-logger
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: 12345678
+      MYSQL_DATABASE: drupalDB
+    ports:
+      - 3307:3306
+    networks:
+      - sql-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 5s
+      retries: 5
+    volumes:
+      - ./data-2:/var/lib/mysql
+
+  proxysql:
+    image: proxysql/proxysql:latest
+    container_name: proxysql
+    restart: always
+    ports:
+      - "6032:6032"
+      - "6033:6033"
+    depends_on:
+      mysql-ziphealth:
+        condition: service_healthy
+      mysql-logger:
+        condition: service_healthy
+    volumes:
+      - ./proxy-sql:/var/lib/proxysql
+    networks:
+      - sql-network
+
+networks:
+  sql-network:
+    driver: bridge

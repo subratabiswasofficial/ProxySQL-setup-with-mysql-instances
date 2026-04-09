@@ -1,0 +1,1 @@
+# on Proxy SQL, on 1 connection only 1 db can be selected
